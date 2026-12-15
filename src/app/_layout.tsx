@@ -44,7 +44,11 @@ export default function RootLayout() {
   useEffect(() => {
     const init = async () => {
       // Initialize SQLite database at startup
-      await initializeDatabase();
+      try {
+        await initializeDatabase();
+      } catch (e) {
+        console.error('Database init failed:', e);
+      }
       setDbInitialized(true);
     };
     init();

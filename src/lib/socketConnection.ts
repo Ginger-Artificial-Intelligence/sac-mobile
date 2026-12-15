@@ -48,6 +48,7 @@ export const connectSocket = (token: string, tenantId: string): Socket => {
 
   socketInstance.on('disconnect', (reason: any) => {
     console.warn(`⚠️ [SOCKET] Disconnected: ${reason}`);
+    if (reason === 'io server disconnect') setTimeout(() => socketInstance.connect(), 1500);
   });
 
   globalSocket = socketInstance;

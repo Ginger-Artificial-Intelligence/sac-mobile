@@ -30,7 +30,7 @@ export const fillVariables = (text: unknown, params: unknown): string => {
     const value = paramValue(param);
     out = out.split(`{{${index + 1}}}`).join(value);
     const name = param?.parameter_name || (typeof param?.name === "string" ? param.name : "") || named[index];
-    if (name) out = out.replace(new RegExp(`\\{\\{\\s*${name}\\s*\\}\\}`, "g"), value);
+    if (name) out = out.replace(new RegExp(`\\{\\{\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\}\\}`, "g"), value);
   });
   return out;
 };

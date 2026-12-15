@@ -29,7 +29,7 @@ import { Icon } from "../../components/ui/Icon";
 import { Avatar } from "../../components/ui/Avatar";
 import { ChatInput, ReplyingToMessage } from "../../components/ui/ChatInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import React from "react";
 import { useSyncStore, Message, extractMessages, mapApiMessage } from "../../store/syncStore";
 import API from "../../config/axios";
@@ -716,7 +716,7 @@ export default function ChatScreen() {
     return true;
   }, [listMessages, groupedData, searchOpen]);
 
-  const jumpToReply = useCallback(
+  const jumpToReplyNow = (
     (replyTo: any) => {
       const ids = [replyTo?.id, replyTo?.messageId, replyTo?.message_id, replyTo?.messageOgId, replyTo?.wamid, replyTo?._id, replyTo?.uploaded_id]
         .filter(Boolean)
@@ -732,9 +732,14 @@ export default function ChatScreen() {
         pendingJump.current = null;
         Alert.alert("Message not found", "The original message is too far back or no longer available.");
       }
-    },
-    [tryJump, loadMoreMessages, hasMore]
+    }
   );
+  // The provider value must not change, or every bubble re-renders on each new message
+  const jumpLatest = useRef(jumpToReplyNow);
+  useLayoutEffect(() => {
+    jumpLatest.current = jumpToReplyNow;
+  });
+  const jumpToReply = useCallback((replyTo: any) => jumpLatest.current(replyTo), []);
 
   // Finish a pending jump once the rows it needs are drawn, or keep loading older messages
   useEffect(() => {

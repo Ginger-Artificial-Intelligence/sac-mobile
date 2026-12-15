@@ -405,8 +405,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
     // 2. Single atomic SQLite batch transaction
     try {
-      const { expoDb } = require('../db/client');
-      await expoDb.withTransactionAsync(async () => {
+      const { serialTx } = require('../db/client');
+      await serialTx(async () => {
         for (const id of chatIds) {
           await db.update(chatsTable).set({ isStarred }).where(eq(chatsTable.id, id));
         }
@@ -436,8 +436,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
     // 2. Single atomic SQLite batch transaction
     try {
-      const { expoDb } = require('../db/client');
-      await expoDb.withTransactionAsync(async () => {
+      const { serialTx } = require('../db/client');
+      await serialTx(async () => {
         for (const id of chatIds) {
           await db.update(chatsTable).set({ pinned }).where(eq(chatsTable.id, id));
         }
@@ -613,6 +613,7 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     if (isLoggingOut) return;
     isLoggingOut = true;
     syncRunId++; // cancel any sync still running for this session
+    try { require('../lib/socketConnection').disconnectSocket(); } catch (_) {}
     try {
       const token = get().userToken || getToken();
       if (token) {
@@ -620,11 +621,13 @@ export const useSyncStore = create<SyncState>((set, get) => ({
           const headers: Record<string, string> = {
             'Authorization': `Bearer ${token}`
           };
-          await API.post('/auth/logout', {}, { headers });
+          await API.post('/auth/logout', {}, { headers, timeout: 5000 });
         } catch (err) {
           console.warn('Logout API call failed (non-fatal):', err);
         }
       }
+      // Cached profile/dashboard answers belong to the user who is leaving
+      require('./queryClient').queryClient.clear();
       storage.remove(mmkvKeys.IS_AUTHENTICATED);
       storage.remove(mmkvKeys.USER_EMAIL);
       clearToken();
@@ -664,6 +667,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
         chats: [],
         contacts: [],
         messagesByChat: {},
+        selectedChatIds: new Set(),
+        activeChatId: null,
         syncProgress: null,
         isSyncing: false,
         isInitialSync: false,
@@ -1103,8 +1108,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
       // console.log('🔌 [SOCKET SEND] Payload:', JSON.stringify(payload, null, 2));
 
-      socket.emit("message:send", payload, async (res: any) => {
-        if (!res || !res.success) {
+      socket.timeout(15000).emit("message:send", payload, async (err: any, res: any) => {
+        if (err || !res || !res.success) {
           console.warn('Socket message sending failed:', res);
           await get().updateMessageStatus(chatId, messageId, 'failed');
         } else {
@@ -1127,12 +1132,12 @@ export const useSyncStore = create<SyncState>((set, get) => ({
                 timestamp: new Date(backendTime).toISOString(),
                 rawJson: JSON.stringify(backendMsg),
               };
-              await db.insert(messagesTable).values(confirmedMsg);
+              await upsertMessage(confirmedMsg);
 
               // Update Zustand
               set((state) => {
                 const chatMsgs = state.messagesByChat[chatId] || [];
-                const filtered = chatMsgs.filter((m) => m.id !== messageId);
+                const filtered = chatMsgs.filter((m) => m.id !== messageId && m.id !== backendId);
                 return {
                   messagesByChat: {
                     ...state.messagesByChat,
@@ -1420,7 +1425,10 @@ export const useSyncStore = create<SyncState>((set, get) => ({
         return !local || new Date(c.updatedAt).getTime() > new Date(local).getTime();
       });
 
-      await upsertChatBatch(serverChats);
+      // New chats (parents of the messages below) and unchanged ones are saved now; a changed chat is
+      // saved only once its messages arrived, so a failed or skipped fetch is retried next time
+      const changedIds = new Set(changed.map((c) => c.id));
+      await upsertChatBatch(serverChats.filter((c) => !changedIds.has(c.id) || !localUpdated.has(c.id)));
 
       for (const chat of changed.slice(0, REFRESH_MAX_CHATS)) {
         try {
@@ -1453,8 +1461,9 @@ export const useSyncStore = create<SyncState>((set, get) => ({
             }
           }
 
+          if (fetched.length > 0) await upsertMessageBatch(fetched);
+          if (localUpdated.has(chat.id)) await upsertChatBatch([chat]);
           if (fetched.length === 0) continue;
-          await upsertMessageBatch(fetched);
 
           // Merge into memory only for chats already loaded (keeps older pages the user scrolled)
           set((state) => {
@@ -1504,7 +1513,6 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
       // 1. Map and insert message
       const msg = mapApiMessage(incoming, chatId);
-      await upsertMessage(msg);
 
       const isActiveChat = get().activeChatId === chatId;
 
@@ -1587,7 +1595,9 @@ export const useSyncStore = create<SyncState>((set, get) => ({
         };
       }
 
+      // The chat row must exist first: messages have a foreign key to chats
       await upsertChat(targetChat);
+      await upsertMessage(msg);
 
       // 4. Update in-memory state and move targetChat to the top
       set((state) => {

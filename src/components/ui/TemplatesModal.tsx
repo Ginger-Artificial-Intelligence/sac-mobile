@@ -509,14 +509,14 @@ export const TemplatesModal = React.memo(({
     };
 
     setSubmitting(true);
-    socket.emit("message:send", payload, async (res: any) => {
+    socket.timeout(15000).emit("message:send", payload, async (err: any, res: any) => {
       setSubmitting(false);
-      if (res && res.success) {
+      if (!err && res && res.success) {
         onSuccess(res.data);
         onClose();
       } else {
         console.warn("Socket template send failed:", res);
-        Alert.alert("Send Failed", res?.error || res?.message || "Failed to send template message.");
+        Alert.alert("Send Failed", err ? "No answer from the server, try again." : res?.error || res?.message || "Failed to send template message.");
       }
     });
   };

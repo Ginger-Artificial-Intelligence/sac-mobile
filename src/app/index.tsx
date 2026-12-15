@@ -1,7 +1,7 @@
-import { View, Pressable, Alert } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { View, Pressable, Alert, BackHandler } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import PagerView from "react-native-pager-view";
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useCallback } from "react";
 import { BottomTabBar } from "../components/ui/BottomTabBar";
 import { TopAppBar } from "../components/ui/TopAppBar";
 import { Icon } from "../components/ui/Icon";
@@ -81,6 +81,22 @@ export default function MainAppContainer() {
   const userName = useSyncStore((state) => state.userName);
   const selectedIds = useSyncStore((state) => state.selectedChatIds);
   const clearSelection = useSyncStore((state) => state.clearSelection);
+
+  // Android back: leave chat selection first, then go back to Chats, and only then exit the app
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (selectedIds.size > 0) {
+        clearSelection();
+        return true;
+      }
+      if (selectedIndex !== 0) {
+        handleTabSelect(0);
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [selectedIds, selectedIndex]));
   const bulkSetStarred = useSyncStore((state) => state.bulkSetStarred);
   const bulkSetPinned = useSyncStore((state) => state.bulkSetPinned);
 

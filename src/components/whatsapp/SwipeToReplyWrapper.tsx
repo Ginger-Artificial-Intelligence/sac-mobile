@@ -65,8 +65,8 @@ export const SwipeToReplyWrapper: React.FC<SwipeToReplyWrapperProps> = React.mem
           }
         }
       })
-      .onEnd(() => {
-        if (Math.abs(translateX.value) >= TRIGGER_THRESHOLD) {
+      .onEnd((_e, success) => {
+        if (success && Math.abs(translateX.value) >= TRIGGER_THRESHOLD) {
           runOnJS(handleReply)();
         }
         hasTriggeredHaptic.value = false;
