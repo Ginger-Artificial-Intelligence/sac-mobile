@@ -7,6 +7,15 @@ export const expoDb = openDatabaseSync('proton.db');
 
 export const db = drizzle(expoDb, { schema });
 
+// One connection cannot run two transactions at once (the second BEGIN fails and its batch is lost),
+// so every transaction goes through this queue.
+let txQueue: Promise<unknown> = Promise.resolve();
+export function serialTx(fn: () => Promise<void>): Promise<void> {
+  const run = txQueue.then(() => expoDb.withTransactionAsync(fn));
+  txQueue = run.catch(() => {});
+  return run;
+}
+
 /**
  * Initializes the SQLite database by creating tables if they don't exist.
  * Uses ALTER TABLE to safely add new columns on existing installs.
@@ -14,6 +23,8 @@ export const db = drizzle(expoDb, { schema });
 export async function initializeDatabase() {
   try {
     await expoDb.execAsync('PRAGMA foreign_keys = ON;');
+    // A send that was still waiting when the app was closed will never get its answer
+    await expoDb.execAsync("UPDATE messages SET status = 'failed' WHERE status = 'pending' AND id LIKE 'temp\\_%' ESCAPE '\\';").catch(() => {});
 
     // ── 1. Chats ─────────────────────────────────────────────────────────────
     await expoDb.execAsync(`
@@ -177,7 +188,7 @@ export async function setMediaCache(key: string, dataUrl: string): Promise<void>
 export async function upsertChatBatch(chatList: Array<typeof schema.chats.$inferInsert>): Promise<void> {
   if (!chatList || chatList.length === 0) return;
   try {
-    await expoDb.withTransactionAsync(async () => {
+    await serialTx(async () => {
       for (const chat of chatList) {
         await db
           .insert(schema.chats)
@@ -223,7 +234,7 @@ export async function upsertChatBatch(chatList: Array<typeof schema.chats.$infer
 export async function upsertMessageBatch(msgList: Array<typeof schema.messages.$inferInsert>): Promise<void> {
   if (!msgList || msgList.length === 0) return;
   try {
-    await expoDb.withTransactionAsync(async () => {
+    await serialTx(async () => {
       for (const msg of msgList) {
         await db
           .insert(schema.messages)
@@ -253,7 +264,7 @@ export async function upsertMessageBatch(msgList: Array<typeof schema.messages.$
 export async function upsertContactBatch(contactList: Array<typeof schema.contacts.$inferInsert>): Promise<void> {
   if (!contactList || contactList.length === 0) return;
   try {
-    await expoDb.withTransactionAsync(async () => {
+    await serialTx(async () => {
       for (const contact of contactList) {
         await db
           .insert(schema.contacts)

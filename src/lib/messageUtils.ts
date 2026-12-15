@@ -257,7 +257,8 @@ export const normalizeChatMessage = (msg: any): NormalizedChatMessage => {
     try {
       const parsed = JSON.parse(msg.rawJson);
       if (parsed && typeof parsed === 'object') {
-        target = { ...msg, ...parsed };
+        // The live delivery status (updated in the database) beats the one saved inside the raw payload
+        target = { ...msg, ...parsed, ...(msg.status != null ? { status: msg.status } : {}) };
       }
     } catch (_) {}
   }

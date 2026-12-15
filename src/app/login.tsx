@@ -53,10 +53,10 @@ export default function LoginScreen() {
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
     try {
-      await login(data.email, data.password);
+      await login(data.email.trim(), data.password);
       router.replace("/sync");
     } catch (err: any) {
-      setError("email", { type: "manual", message: err.message });
+      setError("email", { type: "manual", message: err?.response?.data?.message ?? (err?.response ? "Wrong email or password" : "Could not reach the server") });
     } finally {
       setIsLoading(false);
     }
@@ -110,7 +110,7 @@ export default function LoginScreen() {
               rules={{
                 required: "Email is required",
                 pattern: {
-                  value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                  value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\s*$/i,
                   message: "Invalid email address"
                 }
               }}

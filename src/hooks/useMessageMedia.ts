@@ -71,6 +71,12 @@ export function useMessageMedia(options: UseMessageMediaOptions): UseMessageMedi
 
   const [fetchRequested, setFetchRequested] = useState<boolean>(autoLoad);
   const mountedRef = useRef(true);
+  // A failed download is retried only when the user asks (tap), not on every re-render
+  const failedRef = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    failedRef.current = false;
+  }, [mediaId]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -146,10 +152,11 @@ export function useMessageMedia(options: UseMessageMediaOptions): UseMessageMedi
 
   // 2. Perform API download only if explicitly requested (manual tap or autoLoad)
   useEffect(() => {
-    if (!fetchRequested || isLoaded || !mediaId) return;
+    if (!fetchRequested || isLoaded || !mediaId || failedRef.current) return;
 
     if (!params.phone_number_id) {
       console.warn("⚠️ [useMessageMedia] Aborting fetch - phone_number_id is missing");
+      failedRef.current = true;
       setError(true);
       setLoading(false);
       return;
@@ -213,20 +220,24 @@ export function useMessageMedia(options: UseMessageMediaOptions): UseMessageMedi
           setLoading(false);
           setError(false);
         } else {
+          failedRef.current = true;
           setLoading(false);
           setError(true);
         }
       })
       .catch(() => {
         if (!mountedRef.current) return;
+        failedRef.current = true;
         setLoading(false);
         setError(true);
       });
-  }, [fetchRequested, isLoaded, mediaId, cacheKey, params, messageType]);
+  }, [fetchRequested, isLoaded, mediaId, cacheKey, params.phone_number_id, messageType, attempt]);
 
   const loadMedia = useCallback(() => {
+    failedRef.current = false;
     setError(false);
     setFetchRequested(true);
+    setAttempt((a) => a + 1);
   }, []);
 
   return {

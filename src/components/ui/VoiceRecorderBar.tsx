@@ -106,6 +106,7 @@ export function VoiceRecorderBar({
     const durationMs = state.durationMillis;
     const uri = await stopAndGet();
     if (!uri || durationMs < MIN_DURATION_MS) {
+      sending.current = false;
       onCancel(); // a tap, not a message
       return;
     }
@@ -114,7 +115,10 @@ export function VoiceRecorderBar({
     setReview({ uri, durationMs });
   };
 
+  const sending = useRef(false);
   const handleSend = async () => {
+    if (sending.current) return; // a double tap must not send the note twice
+    sending.current = true;
     if (review) {
       player.pause();
       onDone(review);
