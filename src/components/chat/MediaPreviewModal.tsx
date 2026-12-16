@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, TextInput, View } from "react-native";
-import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useBottomInset, useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import type { ImageManipulatorContext } from "expo-image-manipulator";
@@ -58,6 +58,7 @@ export function MediaPreviewModal({
 }) {
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
+  const bottomInset = useBottomInset();
   const colors = useThemeStore((s) => s.colors);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [index, setIndex] = useState(0);
@@ -151,8 +152,8 @@ export function MediaPreviewModal({
   );
 
   return (
-    <Modal visible={items !== null} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: "#000", paddingBottom: keyboardHeight }}>
+    <Modal visible={items !== null} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: "#000", paddingBottom: bottomInset }}>
         {/* Top bar */}
         <View style={{ paddingTop: Math.max(insets.top, 12), flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 8 }}>
           <Pressable onPress={onClose} style={{ padding: 10 }} hitSlop={6}>
@@ -231,7 +232,7 @@ export function MediaPreviewModal({
         )}
 
         {/* Caption + send */}
-        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 10, paddingTop: 8, paddingBottom: keyboardHeight > 0 ? 34 : Math.max(insets.bottom, 10) + 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 10, paddingTop: 8, paddingBottom: keyboardHeight > 0 ? 34 : 12 }}>
           <View style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 22, paddingHorizontal: 14, minHeight: 44, justifyContent: "center" }}>
             {canCaption ? (
               <TextInput

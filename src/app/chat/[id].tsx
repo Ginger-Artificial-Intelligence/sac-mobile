@@ -842,7 +842,7 @@ export default function ChatScreen() {
       style={{ flex: 1, backgroundColor: isDark ? '#0b121c' : '#efeae2' }}
       imageStyle={{ opacity: isDark ? 0.08 : 0.15 }}
     >
-      <View className="flex-1" style={{ paddingBottom: keyboardHeight }}>
+      <View className="flex-1" style={{ paddingBottom: keyboardHeight > 0 ? keyboardHeight + insets.bottom : 0 }}>
 
         {/* Selection header: covers the normal header while messages are selected */}
         {selecting && (

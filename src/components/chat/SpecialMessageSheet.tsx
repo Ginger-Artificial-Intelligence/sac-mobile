@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, TextInput, View } from "react-native";
-import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useBottomInset } from "../../hooks/useKeyboardHeight";
 import { Text } from "../ui/Text";
 import { Icon } from "../ui/Icon";
 import { useThemeStore } from "../../store/themeStore";
@@ -39,7 +39,7 @@ export function SpecialMessageSheet({
   onSubmit: (spec: SpecialMessage) => void;
 }) {
   const colors = useThemeStore((s) => s.colors);
-  const keyboardHeight = useKeyboardHeight();
+  const bottomInset = useBottomInset();
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
   const [name, setName] = useState("");
@@ -134,8 +134,8 @@ export function SpecialMessageSheet({
   const label = { fontSize: 13, color: colors.outline, marginBottom: 4 } as const;
 
   return (
-    <Modal visible={mode !== null} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, paddingBottom: keyboardHeight }}>
+    <Modal visible={mode !== null} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <View style={{ flex: 1, paddingBottom: bottomInset }}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }} onPress={onClose} />
         <View style={{ backgroundColor: colors.surfaceContainerLowest, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "88%" }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 }}>

@@ -10,6 +10,7 @@ import { AssignChatModal } from "../../components/chat/AssignChatModal";
 import API from "../../config/axios";
 import { useSyncStore } from "../../store/syncStore";
 import { useThemeStore } from "../../store/themeStore";
+import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 
 interface LeadStatus {
   _id: string;
@@ -54,6 +55,7 @@ export default function ContactInfoScreen() {
   const chatId = String(id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const colors = useThemeStore((s) => s.colors);
   const isDark = useThemeStore((s) => s.isDark);
   const queryClient = useQueryClient();
@@ -164,7 +166,7 @@ export default function ContactInfoScreen() {
   const lastActivity = chat?.updatedAt ? new Date(chat.updatedAt).toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: keyboardHeight > 0 ? keyboardHeight + insets.bottom : 0 }}>
       <View
         style={{ paddingTop: Math.max(insets.top, 16), backgroundColor: colors.surfaceContainerLowest, borderBottomColor: colors.divider, borderBottomWidth: 1 }}
         className="flex-row items-center px-4 pb-3 gap-3"
