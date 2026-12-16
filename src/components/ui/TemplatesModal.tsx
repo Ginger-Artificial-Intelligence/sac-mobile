@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useBottomInset } from "../../hooks/useKeyboardHeight";
 import { FlashList } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { Icon } from "./Icon";
@@ -72,7 +72,7 @@ export const TemplatesModal = React.memo(({
   onSuccess
 }: TemplatesModalProps) => {
   const insets = useSafeAreaInsets();
-  const keyboardHeight = useKeyboardHeight();
+  const bottomInset = useBottomInset();
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -607,9 +607,9 @@ export const TemplatesModal = React.memo(({
   } as const;
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: keyboardHeight }}>
-        <View style={{ flex: 1, backgroundColor: colors.surface, paddingTop: insets.top, paddingBottom: keyboardHeight > 0 ? 0 : insets.bottom }}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: bottomInset }}>
+        <View style={{ flex: 1, backgroundColor: colors.surface, paddingTop: insets.top }}>
           {/* Header */}
           <View
             style={{ backgroundColor: colors.surfaceContainerLowest, borderBottomColor: colors.divider, borderBottomWidth: 1 }}

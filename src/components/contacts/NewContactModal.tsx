@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
+import { useBottomInset } from '../../hooks/useKeyboardHeight';
 import { useRouter } from 'expo-router';
 import { Text } from '../ui/Text';
 import { Icon } from '../ui/Icon';
@@ -22,7 +22,7 @@ export function NewContactModal() {
   const created = useNewContactSheet((s) => s.created);
   const colors = useThemeStore((s) => s.colors);
   const router = useRouter();
-  const keyboardHeight = useKeyboardHeight();
+  const bottomInset = useBottomInset();
 
   const [accounts, setAccounts] = useState(getWhatsAppAccounts());
   const [accountId, setAccountId] = useState('');
@@ -110,8 +110,8 @@ export function NewContactModal() {
   const title = mode === 'chat' ? 'New chat' : 'Add contact';
 
   return (
-    <Modal visible={mode !== null} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
-      <View style={{ flex: 1, paddingBottom: keyboardHeight }}>
+    <Modal visible={mode !== null} transparent animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
+      <View style={{ flex: 1, paddingBottom: bottomInset }}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={close} />
         <View style={{ backgroundColor: colors.surfaceContainerLowest, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 }}>

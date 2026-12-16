@@ -4,6 +4,7 @@ import { Text } from "../ui/Text";
 import { Icon } from "../ui/Icon";
 import API from "../../config/axios";
 import { useThemeStore } from "../../store/themeStore";
+import { useBottomInset } from "../../hooks/useKeyboardHeight";
 import { useSyncStore, type Message } from "../../store/syncStore";
 import { normalizeChatMessage } from "../../lib/messageUtils";
 import { buildForwardPayload, canForwardMessage, FORWARD_MAX_TARGETS } from "../../lib/forwardMessage";
@@ -20,6 +21,7 @@ export function ForwardSheet({
 }) {
   const colors = useThemeStore((s) => s.colors);
   const chats = useSyncStore((s) => s.chats);
+  const bottomInset = useBottomInset();
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -75,8 +77,8 @@ export function ForwardSheet({
   };
 
   return (
-    <Modal visible={messages !== null} animationType="slide" onRequestClose={close} statusBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: colors.surface, paddingTop: 36 }}>
+    <Modal visible={messages !== null} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: colors.surface, paddingTop: 36, paddingBottom: bottomInset }}>
         <View className="flex-row items-center px-3 pb-2 gap-2">
           <Pressable onPress={close} className="p-2" hitSlop={8}>
             <Icon name="close" size={24} color={colors.onSurface} />
