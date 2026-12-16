@@ -72,6 +72,7 @@ export function NewContactModal() {
         }
       }
       created();
+      if (id) await useSyncStore.getState().addNewChat({ ...chat, name: name.trim() || chat?.name });
       useSyncStore.getState().refreshRecent({ force: true });
       if (mode === 'chat' && id) openChat({ ...chat, name: name.trim() || chat?.name }, name.trim());
       else {

@@ -13,13 +13,14 @@ import { useSyncStore, Chat } from "../store/syncStore";
 import { refreshExpiredAvatar } from "../hooks/useSocialProfile";
 import { FlashList } from "@shopify/flash-list";
 import API from "../config/axios";
-import { NativeDropdown } from "../components/ui/NativeDropdown";
+import { NativeDropdown, channelBrand } from "../components/ui/NativeDropdown";
 import { storage } from "../store/mmkv";
 import { useThemeStore } from "../store/themeStore";
 import { HapticPressable } from "@/components/ui/HapticPressable";
 import { Image } from "expo-image";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useShellNav } from "../store/shellNavStore";
+import { extractChats, mapApiChat } from "../lib/chatMapping";
 
 // ─── Tab filter mapping (matches ChatFilterTab from v1) ───────────────────────
 type FilterTab = "All" | "Unread" | "Open" | "Closed" | "Starred" | "Referral" | "Assigned";
@@ -528,9 +529,9 @@ export default function InboxScreen() {
       selectedValue: selectedChannel,
       options: [
         { label: "All Channels", value: "All" },
-        { label: "WhatsApp", value: "whatsapp" },
-        { label: "Messenger", value: "messenger" },
-        { label: "Instagram", value: "instagram" },
+        { label: "WhatsApp", value: "whatsapp", channel: "whatsapp" },
+        { label: "Messenger", value: "messenger", channel: "messenger" },
+        { label: "Instagram", value: "instagram", channel: "instagram" },
       ],
       onSelect: setSelectedChannel,
     },
@@ -596,12 +597,22 @@ export default function InboxScreen() {
   );
   const deferredFilters = useDeferredValue(filterInput);
 
+  const [referralChats, setReferralChats] = useState<Chat[]>([]);
+  useEffect(() => {
+    if (activeFilter !== 'Referral') return;
+    let cancelled = false;
+    API.get('/chats/v2/all', { params: { filter: 'referral', limit: 100 } })
+      .then((res) => { if (!cancelled) setReferralChats(extractChats(res.data).map(mapApiChat)); })
+      .catch((e) => console.warn('[inbox] referral list failed:', e));
+    return () => { cancelled = true; };
+  }, [activeFilter, chats.length]);
+
   const filteredChats = useMemo(() => {
     const {
       activeFilter, searchText, selectedChannel, selectedAccount,
       selectedDepartment, selectedQuickAssist, selectedLeadStatus, selectedCampaign,
     } = deferredFilters;
-    const hasTabFilter = activeFilter !== 'All' && activeFilter !== 'Referral';
+    const hasTabFilter = activeFilter !== 'All';
     const hasChannel = selectedChannel !== 'All';
     const hasAccount = selectedAccount !== 'All';
     const hasLead = selectedLeadStatus !== 'All';
@@ -619,7 +630,14 @@ export default function InboxScreen() {
     const leadLower = hasLead ? selectedLeadStatus.toLowerCase() : '';
     const qaLower = hasQA ? selectedQuickAssist.toLowerCase() : '';
 
-    return chats.filter((c) => {
+    // Ad clicks are decided by the server (a chat with an ad-referral message), so start from its list
+    let source = chats;
+    if (activeFilter === 'Referral') {
+      const local = new Map(chats.map((c) => [c.id, c] as const));
+      source = referralChats.map((c) => local.get(c.id) ?? c);
+    }
+
+    return source.filter((c) => {
       // Tab filter
       if (activeFilter === 'Unread' && c.unreadCount <= 0) return false;
       if (activeFilter === 'Open' && !c.isOpen) return false;
@@ -645,7 +663,7 @@ export default function InboxScreen() {
 
       return true;
     });
-  }, [chats, deferredFilters]);
+  }, [chats, deferredFilters, referralChats]);
 
   // ── Pull-to-refresh: Fast local SQLite reload (<100ms) without heavy sync APIs ───────
   const onRefresh = useCallback(() => {
@@ -745,7 +763,13 @@ export default function InboxScreen() {
           width: '100%',
         }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-            <Icon name={filter.icon as any} size={16} color={filter.selectedValue === 'All' ? colors.onSurfaceVariant : colors.primary} />
+            {(() => {
+              // The chosen channel / account shows its own brand mark instead of the generic icon
+              const brand = channelBrand(filter.options.find((o: any) => o.value === filter.selectedValue)?.channel);
+              return brand
+                ? <MaterialCommunityIcons name={brand.icon} size={18} color={brand.color} />
+                : <Icon name={filter.icon as any} size={16} color={filter.selectedValue === 'All' ? colors.onSurfaceVariant : colors.primary} />;
+            })()}
             <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: filter.selectedValue === 'All' ? '500' : '700', color: filter.selectedValue === 'All' ? colors.onSurfaceVariant : colors.primary, flex: 1 }}>
               {filter.selectedValue === 'All' ? filter.label : filter.options.find((o: any) => o.value === filter.selectedValue)?.label || filter.selectedValue}
             </Text>

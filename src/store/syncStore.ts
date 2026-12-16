@@ -240,6 +240,7 @@ interface SyncState {
   // selection & bulk actions
   setSelectedChatIds: (ids: Set<string>) => void;
   clearSelection: () => void;
+  addNewChat: (rawChat: any) => Promise<void>;
   bulkSetStarred: (chatIds: string[], isStarred: boolean) => Promise<void>;
   bulkSetPinned: (chatIds: string[], pinned: boolean) => Promise<void>;
 
@@ -302,6 +303,9 @@ function markChatReadOnServer(chat: Pick<Chat, 'id' | 'channel' | 'accountId'>):
 }
 
 /** Pinned first, then most recent: the order the inbox shows */
+// Status updates that arrived before their message's send acknowledgement (server id -> status)
+const earlyStatus = new Map<string, string>();
+
 function sortChats(chats: Chat[]): Chat[] {
   return [...chats].sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -394,6 +398,20 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
   setSelectedChatIds: (ids: Set<string>) => set({ selectedChatIds: ids }),
   clearSelection: () => set({ selectedChatIds: new Set() }),
+
+  // A chat just created from this phone: the server's list leaves it out until a message exists, so
+  // keep it here (the chat row must exist before its first message anyway: messages have a foreign key)
+  addNewChat: async (raw: any) => {
+    const chat = mapApiChat(raw);
+    chat.updatedAt = new Date().toISOString();
+    try {
+      await upsertChat(chat);
+    } catch (e) {
+      console.warn('[chat] could not save the new chat:', e);
+      return;
+    }
+    set((s) => ({ chats: [chat, ...s.chats.filter((c) => c.id !== chat.id)] }));
+  },
 
   bulkSetStarred: async (chatIds: string[], isStarred: boolean) => {
     if (chatIds.length === 0) return;
@@ -1119,7 +1137,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
         } else {
           const backendMsg = res.data || {};
           const backendId = String(backendMsg._id || backendMsg.id || messageId);
-          const backendStatus = backendMsg.status || 'sent';
+          const backendStatus = earlyStatus.get(backendId) ?? (backendMsg.status || 'sent');
+          earlyStatus.delete(backendId);
           const backendTime = backendMsg.createdAt || backendMsg.timestamp || new Date().toISOString();
 
           try {
@@ -1642,9 +1661,19 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     try {
       const msgId = String(incoming.messageId || incoming.message_id || incoming.id || incoming._id || '');
       const chatId = String(incoming.chatId || incoming.chat_id || '');
-      const status = String(incoming.status || 'sent');
+      // A failed send arrives as { status: 4, statusString: 'failed' }
+      const status = String(incoming.statusString || incoming.status || 'sent');
 
       if (!msgId) return;
+
+      // The update can beat the send acknowledgement (a quick failure, e.g. a voice note that could not be
+      // converted): the row still has its temp id, so keep the status for the acknowledgement to apply
+      const known = await db.select({ id: messagesTable.id }).from(messagesTable).where(eq(messagesTable.id, msgId)).limit(1);
+      if (known.length === 0) {
+        earlyStatus.set(msgId, status);
+        if (earlyStatus.size > 200) earlyStatus.delete(earlyStatus.keys().next().value as string);
+        return;
+      }
 
       // Update in SQLite
       await db.update(messagesTable)

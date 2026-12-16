@@ -27,14 +27,40 @@ function getFirebase(): Fb | null {
 }
 
 // While the app is open the in-app banner shows new messages; the system notification is for when it is not.
+// A reminder is the exception: it must make a sound even while the app is open (its alert shows on screen).
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: false,
-    shouldShowList: false,
-    shouldPlaySound: false,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async (n) => {
+    const reminder = n.request.content.data?.kind === 'reminder';
+    return {
+      shouldShowBanner: false,
+      shouldShowList: false,
+      shouldPlaySound: reminder,
+      shouldSetBadge: true,
+    };
+  },
 });
+
+const REMINDER_CHANNEL_ID = 'reminders';
+
+/** Sound + system notification for a reminder that just fired (works open or in the background). */
+export async function notifyReminder(content: string, chatId: string) {
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+        name: 'Reminders',
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: 'default',
+        vibrationPattern: [0, 400, 250, 400],
+      });
+    }
+    await Notifications.scheduleNotificationAsync({
+      content: { title: 'Reminder', body: content, sound: 'default', data: { kind: 'reminder', chatId } },
+      trigger: Platform.OS === 'android' ? { channelId: REMINDER_CHANNEL_ID } : null,
+    });
+  } catch (e) {
+    console.warn('[push] reminder notification failed:', e);
+  }
+}
 
 async function askPermission({ m, messaging }: Fb): Promise<boolean> {
   if (Platform.OS === 'android') {
