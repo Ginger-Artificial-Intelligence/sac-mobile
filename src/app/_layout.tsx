@@ -22,6 +22,8 @@ import { useThemeStore } from "../store/themeStore";
 import { useColorScheme } from "nativewind";
 import { LoadingSpinner } from "../components/ui/Loading";
 import SocketManager from "../components/common/SocketManager";
+import PushManager from "../components/common/PushManager";
+import InAppBanner from "../components/common/InAppBanner";
 import { NewContactModal } from "../components/contacts/NewContactModal";
 
 // Keep the splash screen visible while we fetch resources
@@ -106,6 +108,7 @@ export default function RootLayout() {
         <StatusBar style={isDark ? "light" : "dark"} />
         <QueryClientProvider client={queryClient}>
           <SocketManager />
+          <PushManager />
           <NewContactModal />
           <Stack
             screenOptions={{
@@ -127,6 +130,7 @@ export default function RootLayout() {
               }}
             />
           </Stack>
+          <InAppBanner />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
