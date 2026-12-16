@@ -22,6 +22,7 @@ import type { SpecialMessage } from "../../store/syncStore";
 import { NativeDropdown } from "../../components/ui/NativeDropdown";
 import { AssignChatModal } from "../../components/chat/AssignChatModal";
 import { hapticFeedback } from "../../lib/utils";
+import { clearChatNotifications } from "../../lib/push";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Text } from "../../components/ui/Text";
@@ -397,6 +398,7 @@ export default function ChatScreen() {
   // Tell the store which chat is open right away (cheap), so incoming messages don't bump its unread count
   useEffect(() => {
     useSyncStore.getState().setActiveChatId(chatId);
+    clearChatNotifications(chatId); // its notification is no longer needed
     return () => {
       useSyncStore.getState().setActiveChatId(null);
     };

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "923826047093",
+    "project_id": "sac-crm-564e1",
+    "storage_bucket": "sac-crm-564e1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:923826047093:android:d954a71321d6af2a2ed03c",
+        "android_client_info": {
+          "package_name": "com.alidcoded.sacmobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1CY_0X1rQDykRvwDhd1vLG2Z1S4W7tbc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

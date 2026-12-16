@@ -17,6 +17,8 @@ import {
 } from '../lib/chatMapping';
 import API from '../config/axios';
 import { playNotificationSound } from '../lib/audioNotification';
+import { useBannerStore, previewOf } from './bannerStore';
+import { isAppActive, stopPush } from '../lib/push';
 
 // Re-exported so existing imports from the store keep working
 export { extractMessages, extractContacts, getNextChatCursor, checkHasMoreChats, mapApiChat, mapApiMessage };
@@ -621,6 +623,8 @@ export const useSyncStore = create<SyncState>((set, get) => ({
           const headers: Record<string, string> = {
             'Authorization': `Bearer ${token}`
           };
+          // Stop pushes to this phone first (needs the token), but never hold up the logout for long
+          await Promise.race([stopPush(), new Promise((r) => setTimeout(r, 3000))]);
           await API.post('/auth/logout', {}, { headers, timeout: 5000 });
         } catch (err) {
           console.warn('Logout API call failed (non-fatal):', err);
@@ -1598,6 +1602,11 @@ export const useSyncStore = create<SyncState>((set, get) => ({
       // The chat row must exist first: messages have a foreign key to chats
       await upsertChat(targetChat);
       await upsertMessage(msg);
+
+      // The bubble on top of the app (the system notification comes from the push service)
+      if (!msg.isOutgoing && !isActiveChat && isAppActive()) {
+        useBannerStore.getState().show({ chatId, title: targetChat.name || 'New message', body: previewOf(msg) });
+      }
 
       // 4. Update in-memory state and move targetChat to the top
       set((state) => {
