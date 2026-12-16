@@ -12,11 +12,16 @@ const TOKEN_KEY = 'push_fcm_token';
 const REGISTER_URL = `${GATEWAY_URL}/api/v1/push/register`;
 const CHANNEL_ID = 'messages';
 
-function getMessaging(): any | null {
+// React Native Firebase v22+ only has the function-style API: fn(messaging, ...)
+type Fb = { m: any; messaging: any };
+
+function getFirebase(): Fb | null {
   try {
     // Loaded lazily so a build without Firebase's config files does not fail at startup
-    return require('@react-native-firebase/messaging').default();
-  } catch {
+    const m = require('@react-native-firebase/messaging');
+    return { m, messaging: m.getMessaging() };
+  } catch (e: any) {
+    console.warn('[push] Firebase not available:', e?.message || e);
     return null;
   }
 }
@@ -31,7 +36,7 @@ Notifications.setNotificationHandler({
   }),
 });
 
-async function askPermission(messaging: any): Promise<boolean> {
+async function askPermission({ m, messaging }: Fb): Promise<boolean> {
   if (Platform.OS === 'android') {
     // Android 13+ shows a permission prompt; older versions grant it automatically
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
@@ -45,7 +50,7 @@ async function askPermission(messaging: any): Promise<boolean> {
     if (current.granted) return true;
     return (await Notifications.requestPermissionsAsync()).granted;
   }
-  const status = await messaging.requestPermission();
+  const status = await m.requestPermission(messaging);
   return status === 1 || status === 2; // AUTHORIZED or PROVISIONAL
 }
 
@@ -56,25 +61,29 @@ async function registerToken(token: string) {
 
 /** Registers this phone for push and wires tap handling. Returns a cleanup function. */
 export function startPush(openChat: (chatId: string) => void): () => void {
-  const messaging = getMessaging();
-  if (!messaging) return () => {};
+  const fb = getFirebase();
+  if (!fb) return () => {};
+  const { m, messaging } = fb;
   let stopped = false;
   const cleanups: Array<() => void> = [];
 
   (async () => {
     try {
-      if (!(await askPermission(messaging)) || stopped) return;
-      const token = await messaging.getToken();
-      if (token && !stopped) await registerToken(token);
+      if (!(await askPermission(fb)) || stopped) return;
+      const token = await m.getToken(messaging);
+      if (token && !stopped) {
+        await registerToken(token);
+        console.log('[push] registered this phone for notifications');
+      }
       cleanups.push(
-        messaging.onTokenRefresh((t: string) => {
+        m.onTokenRefresh(messaging, (t: string) => {
           registerToken(t).catch((e) => console.warn('[push] token refresh failed:', e?.message));
         })
       );
       // A tap while the app is in the background, or on the notification that started it
       const tapped = (m: any) => m?.data?.chatId && openChat(String(m.data.chatId));
-      cleanups.push(messaging.onNotificationOpenedApp(tapped));
-      tapped(await messaging.getInitialNotification());
+      cleanups.push(m.onNotificationOpenedApp(messaging, tapped));
+      tapped(await m.getInitialNotification(messaging));
     } catch (e: any) {
       // Typically "no Firebase app": the build has no google-services.json / GoogleService-Info.plist
       console.warn('[push] not started:', e?.message || e);
@@ -98,7 +107,8 @@ export async function stopPush() {
     console.warn('[push] unregister failed:', e?.message);
   }
   try {
-    await getMessaging()?.deleteToken();
+    const fb = getFirebase();
+    await fb?.m.deleteToken(fb.messaging);
   } catch {}
 }
 
