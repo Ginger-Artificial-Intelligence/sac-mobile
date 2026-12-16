@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { queryClient } from '../../store/queryClient';
 import { useSyncStore } from '../../store/syncStore';
 import { connectSocket, disconnectSocket } from '../../lib/socketConnection';
+import { notifyReminder } from '../../lib/push';
 
 export default function SocketManager() {
   const token = useSyncStore((state) => state.userToken);
@@ -104,6 +105,7 @@ export default function SocketManager() {
       const me = useSyncStore.getState().userId;
       if (data?.userId && me && String(data.userId) !== String(me)) return;
       const chatId = String(data?.chatId ?? '');
+      notifyReminder(data?.content || 'You have a reminder.', chatId);
       Alert.alert('Reminder', data?.content || 'You have a reminder.', [
         { text: 'Dismiss', style: 'cancel' },
         ...(chatId ? [{ text: 'Open chat', onPress: () => router.push(`/chat/${chatId}` as any) }] : []),

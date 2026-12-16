@@ -10,6 +10,18 @@ import {
 } from 'react-native';
 import { Text } from './Text';
 import { Icon } from './Icon';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+
+/** Brand mark of a channel (the same glyphs the chat rows use) */
+export function channelBrand(channel?: string | null): { icon: 'whatsapp' | 'facebook-messenger' | 'instagram'; color: string } | null {
+  switch (String(channel || '').toLowerCase()) {
+    case 'whatsapp': return { icon: 'whatsapp', color: '#25D366' };
+    case 'messenger':
+    case 'facebook': return { icon: 'facebook-messenger', color: '#0084FF' };
+    case 'instagram': return { icon: 'instagram', color: '#E1306C' };
+    default: return null;
+  }
+}
 import { useThemeStore } from '../../store/themeStore';
 import { HapticPressable } from './HapticPressable';
 import { hapticFeedback } from '@/lib/utils';
@@ -122,21 +134,9 @@ export function NativeDropdown({
             >
               {actions.map((action, index) => {
                 let iconName: any = null;
-                let iconColor = isDark ? '#8d919d' : '#5f6368';
-
-                const channelLower = String(action.channel || '').toLowerCase();
-                if (channelLower === 'whatsapp') {
-                  iconName = 'chat';
-                  iconColor = '#25D366'; // WhatsApp Green
-                } else if (channelLower === 'messenger' || channelLower === 'facebook') {
-                  iconName = 'facebook';
-                  iconColor = '#0084FF'; // Messenger Blue
-                } else if (channelLower === 'instagram') {
-                  iconName = 'photo-camera';
-                  iconColor = '#E1306C'; // Instagram Pink
-                } else if (action.icon) {
-                  iconName = action.icon;
-                }
+                const iconColor = isDark ? '#8d919d' : '#5f6368';
+                const brand = channelBrand(action.channel);
+                if (!brand && action.icon) iconName = action.icon;
 
                 return (
                   <TouchableOpacity
@@ -149,7 +149,9 @@ export function NativeDropdown({
                     style={[styles.item, { borderBottomColor: colors.divider }]}
                   >
                     <View style={styles.itemRow}>
-                      {iconName && (
+                      {brand ? (
+                        <MaterialCommunityIcons name={brand.icon} size={18} color={brand.color} style={{ marginRight: 8 }} />
+                      ) : iconName && (
                         <Icon name={iconName} size={16} color={iconColor} style={{ marginRight: 8 }} />
                       )}
                       <View style={{ flex: 1 }}>
