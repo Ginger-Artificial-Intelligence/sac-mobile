@@ -6,6 +6,7 @@ import { Text } from "./Text";
 import { useThemeStore } from "../../store/themeStore";
 
 const MIN_DURATION_MS = 800;
+const VOICE_RECORDING = { ...RecordingPresets.HIGH_QUALITY, sampleRate: 48000, numberOfChannels: 1, bitRate: 64000 };
 
 const formatTime = (ms: number) => {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -30,7 +31,8 @@ export function VoiceRecorderBar({
   bottomPadding: number;
 }) {
   const colors = useThemeStore((s) => s.colors);
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  // Mono, like the web recorder: the server converts the note to mono Opus, which WhatsApp requires
+  const recorder = useAudioRecorder(VOICE_RECORDING);
   const state = useAudioRecorderState(recorder, 200);
   const started = useRef(false);
   const finished = useRef(false);

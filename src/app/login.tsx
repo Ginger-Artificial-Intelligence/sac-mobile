@@ -88,8 +88,8 @@ export default function LoginScreen() {
               resizeMode="contain"
             />
           </View>
-          <Text style={{ fontSize: 30, lineHeight: 36, fontWeight: "800", color: colors.primary }} className="tracking-tight">SAC CRM</Text>
-          <Text style={{ color: colors.outline, fontSize: 14.5, marginTop: 4 }}>Enterprise Sales & Communication Sync</Text>
+          <Text style={{ fontSize: 30, lineHeight: 36, fontWeight: "800", color: colors.onSurface }} className="tracking-tight">Welcome Back</Text>
+          <Text style={{ color: colors.outline, fontSize: 14.5, marginTop: 4 }}>The ultimate omni-channel inbox awaits.</Text>
         </View>
 
         {/* Input Fields Card */}

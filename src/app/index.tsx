@@ -78,7 +78,6 @@ export default function MainAppContainer() {
   // the whole first frame instead of competing with Contacts/Dashboard/Profile.
   const otherTabsReady = useAfterTransition();
 
-  const userName = useSyncStore((state) => state.userName);
   const selectedIds = useSyncStore((state) => state.selectedChatIds);
   const clearSelection = useSyncStore((state) => state.clearSelection);
 
@@ -175,7 +174,7 @@ export default function MainAppContainer() {
           };
         }
         return {
-          title: userName || "SAC CRM",
+          title: "EazyCRM",
           hideMenu: true,
           largeTitle: true,
           rightAction: (
@@ -228,13 +227,6 @@ export default function MainAppContainer() {
           hideMenu: true,
           rightAction: (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Pressable
-                onPress={() => useShellNav.getState().requestImport()}
-                accessibilityLabel="Import contacts"
-                style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Icon name="upload" size={24} color={colors.onSurfaceVariant} />
-              </Pressable>
               <Pressable
                 onPress={() => useNewContactSheet.getState().open('contact')}
                 accessibilityLabel="Add contact"
