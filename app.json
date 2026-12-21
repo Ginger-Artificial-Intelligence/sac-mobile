@@ -1,14 +1,26 @@
 {
   "expo": {
     "name": "sac-mobile",
-    "slug": "sac-mobile",
+    "slug": "scribble-and-connect-crm",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/iconsac1.png",
     "scheme": "sacmobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/ios-icon.png",
+      "bundleIdentifier": "com.alidcoded.sacmobile",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "remote-notification"
+        ],
+        "NSMicrophoneUsageDescription": "Used to record voice messages you send to customers.",
+        "NSCameraUsageDescription": "Used to take photos and videos to send in chats.",
+        "NSPhotoLibraryUsageDescription": "Used to choose photos and videos to send in chats.",
+        "NSLocationWhenInUseUsageDescription": "Used to share your location in a chat."
+      }
     },
     "android": {
       "predictiveBackGestureEnabled": false,
@@ -48,9 +60,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "80dd1fa0-9c3f-406c-a62d-ee35ec814db9"
+        "projectId": "b9a07587-e9d2-4451-8e1f-8f92a36bf5c3"
       }
     },
-    "owner": "ginger-technoogies"
+    "owner": "scribble-and-connect"
   }
 }

@@ -28,3 +28,17 @@ Rebuild so the Firebase files are picked up (`app.config.js` adds the plugins wh
 
 (`--clean` regenerates `android/`; re-apply your `android/gradle.properties` tweaks afterwards.)
 iOS: `npx expo prebuild -p ios`, then build with Xcode or EAS (needs the Apple account and push capability).
+
+## Building for iOS (on a Mac)
+
+```
+git pull
+npm install
+npx expo prebuild -p ios --clean
+cd ios && pod install && cd ..
+npx expo run:ios --device        # or open ios/*.xcworkspace in Xcode
+```
+
+- Needs full Xcode and an Apple Developer account; in Xcode set Signing & Capabilities → Team. Bundle ID `com.alidcoded.sacmobile` (must match `GoogleService-Info.plist`).
+- Push: enable the **Push Notifications** capability (the plugin adds the entitlement) and upload the APNs Auth Key in Firebase → Cloud Messaging. Push does not work on the simulator.
+- `ios/` and `android/` are generated and gitignored; do not commit them.
