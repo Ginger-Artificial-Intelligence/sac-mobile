@@ -9,7 +9,8 @@ import { VoiceRecorderBar } from "./VoiceRecorderBar";
 import { MediaPreviewModal, type PreviewResult } from "../chat/MediaPreviewModal";
 import { useThemeStore } from "../../store/themeStore";
 import { mediaSizeError } from "../../lib/chatWindow";
-import type { PickedMedia } from "../../lib/mediaUpload";
+import type { PickedMedia } from "../../lib/mediaUpload";
+
 
 // iOS sometimes gives no (or a generic) type for Files-app items; the server only accepts known types
 const EXT_MIME: Record<string, string> = { pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", txt: "text/plain", csv: "text/csv", zip: "application/zip", mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", mp4: "video/mp4", mov: "video/quicktime" };
