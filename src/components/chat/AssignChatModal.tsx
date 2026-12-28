@@ -9,8 +9,11 @@ import { useThemeStore } from '../../store/themeStore';
 interface AssignableUser {
   _id: string;
   username: string;
-  role?: string;
+  /** the server sends the whole role document, older builds a plain string */
+  role?: string | { rolename?: string } | null;
 }
+
+const roleLabel = (r: AssignableUser['role']) => (typeof r === 'string' ? r : r?.rolename || '');
 
 /** Ids of the users a chat is currently assigned to. The list payload may hold ids or populated users. */
 function currentAssigneeIds(rawJson: string | null): string[] {
@@ -133,7 +136,7 @@ export function AssignChatModal({ chatId, visible, onClose }: { chatId: string; 
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 15, fontWeight: '600', color: colors.onSurface }}>{item.username}</Text>
-                    {!!item.role && <Text style={{ fontSize: 12, color: colors.outline }}>{item.role}</Text>}
+                    {!!roleLabel(item.role) && <Text style={{ fontSize: 12, color: colors.outline }}>{roleLabel(item.role)}</Text>}
                   </View>
                 </Pressable>
               );
